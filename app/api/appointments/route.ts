@@ -3,11 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { appointmentSchema } from "@/lib/validations";
 import { generateAppointmentRef } from "@/lib/appointment-id";
 import {
-  notifyNewAppointment,
-  getWhatsAppDirectUrl,
-  formatNewAppointmentMessage,
-  getBusinessWhatsAppNumber,
-} from "@/lib/whatsapp";
+  notifyNewAppointmentSms,
+  notifyPatientAppointmentSms,
+} from "@/lib/twilio";
 
 export async function POST(request: NextRequest) {
   try {
@@ -73,14 +71,17 @@ export async function POST(request: NextRequest) {
       notes: data.notes,
     };
 
-    // Send WhatsApp notification to SSP business number (non-blocking)
-    notifyNewAppointment(appointmentDetails).catch((err) => {
-      console.error("WhatsApp notification failed:", err);
-    });
+    // Send Twilio SMS notifications to Admin and Patient
+    await Promise.allSettled([
+      notifyNewAppointmentSms(appointmentDetails).catch((err) => {
+        console.error("Twilio admin SMS notification failed:", err);
+      }),
+      notifyPatientAppointmentSms(appointmentDetails).catch((err) => {
+        console.error("Twilio patient SMS confirmation failed:", err);
+      }),
+    ]);
 
-    const whatsappUrl = getWhatsAppDirectUrl(appointmentDetails);
-    const whatsappMessage = formatNewAppointmentMessage(appointmentDetails);
-    const businessNumber = getBusinessWhatsAppNumber();
+    const businessNumber = process.env.TWILIO_ADMIN_PHONE_NUMBER || "+916384248520";
 
     return NextResponse.json(
       {
@@ -89,8 +90,6 @@ export async function POST(request: NextRequest) {
           "Your appointment request has been submitted successfully. Our healthcare team will contact you shortly to confirm your appointment.",
         appointmentRef: appointment.appointmentRef,
         appointmentId: appointment.id,
-        whatsappUrl,
-        whatsappMessage,
         businessNumber,
       },
       { status: 201 }
@@ -130,15 +129,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const whatsappUrl = getWhatsAppDirectUrl(appointment);
-    const whatsappMessage = formatNewAppointmentMessage(appointment);
-    const businessNumber = getBusinessWhatsAppNumber();
+    const businessNumber = process.env.TWILIO_ADMIN_PHONE_NUMBER || "+916384248520";
 
     return NextResponse.json({
       success: true,
       appointment,
-      whatsappUrl,
-      whatsappMessage,
       businessNumber,
     });
   } catch (error) {

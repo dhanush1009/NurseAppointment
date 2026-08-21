@@ -1,17 +1,17 @@
 # 🏥 SSP Nursing Care Services – Appointment Booking System
 
-A full-stack, production-ready online appointment booking system with automatic WhatsApp Business Cloud API notifications and admin dashboard.
+A full-stack, production-ready online appointment booking system with automated Twilio SMS notifications and an admin dashboard.
 
 ## ✨ Features
 
 - **Patient Booking Form** — 13-field appointment form with full validation
 - **Unique Appointment IDs** — Format: `SSP-2026-XXXXX`
-- **WhatsApp Notifications** — Automatic message to SSP business number via Meta WhatsApp Cloud API
-- **Patient Status Updates** — Optional WhatsApp message when admin updates appointment status
+- **Twilio SMS Notifications** — Automatic standard SMS alert to SSP business number and confirmation SMS to patient upon booking
+- **Patient Status Updates** — Automatic SMS message when admin updates appointment status
 - **Admin Dashboard** — View, search, filter, and update all appointments
 - **Secure Admin Login** — Password-protected with HttpOnly session cookie
 - **SQLite Database** — Zero-setup local database via Prisma ORM
-- **Demo Mode** — Works without WhatsApp credentials (prints to console)
+- **Demo Mode** — Works without Twilio credentials (clean console logs)
 
 ## 🚀 Quick Start
 
@@ -34,11 +34,17 @@ Edit `.env.local`:
 
 ```env
 DATABASE_URL="file:./dev.db"                     # SQLite file path (keep as-is)
-WHATSAPP_PHONE_NUMBER_ID="your_phone_number_id"  # From Meta Developer Portal
-WHATSAPP_ACCESS_TOKEN="your_access_token"        # Permanent token from Meta App
-WHATSAPP_BUSINESS_NUMBER="919XXXXXXXXX"          # SSP WhatsApp number (country code + number, no +)
-WHATSAPP_PATIENT_NOTIFY="true"                   # true = send status updates to patient
+
+# Twilio SMS Configuration
+TWILIO_ACCOUNT_SID="your_twilio_account_sid"     # From Twilio Console (AC...)
+TWILIO_AUTH_TOKEN="your_twilio_auth_token"       # From Twilio Console
+TWILIO_PHONE_NUMBER="+1XXXXXXXXXX"               # Twilio active phone number
+TWILIO_ADMIN_PHONE_NUMBER="+919XXXXXXXXX"        # Phone number to receive booking alerts
+TWILIO_PATIENT_NOTIFY="true"                     # Send confirmation SMS to patient
+
+# Admin Dashboard
 ADMIN_PASSWORD="your_secure_password"            # Admin dashboard password
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
 ```
 
 ### 3. Set Up Database
@@ -59,16 +65,16 @@ Open [http://localhost:3000/admin](http://localhost:3000/admin) for the admin da
 
 ---
 
-## 📱 WhatsApp Cloud API Setup
+## 💬 Twilio SMS Setup
 
-1. Create a [Meta Developer Account](https://developers.facebook.com/)
-2. Create a new app → Add **WhatsApp** product
-3. Go to **WhatsApp → Getting Started**
-4. Get your **Phone Number ID** and generate a **Permanent Access Token**
-5. Add these to your `.env.local` file
-6. Set `WHATSAPP_BUSINESS_NUMBER` to the SSP WhatsApp business number (e.g., `919876543210`)
+1. Sign up or log in to your [Twilio Console](https://console.twilio.com/).
+2. Copy your **Account SID** and **Auth Token** from the Twilio Console dashboard.
+3. Get a Twilio phone number with SMS capabilities (e.g. `+1234567890`).
+4. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_PHONE_NUMBER` in `.env.local`.
+5. Set `TWILIO_ADMIN_PHONE_NUMBER` to the phone number (with country code, e.g. `+916384248520`) where new appointment SMS alerts should be delivered.
+6. Optional: Set `TWILIO_PATIENT_NOTIFY="true"` to also send an instant SMS booking confirmation to the patient.
 
-> **Demo Mode**: If credentials are not set, the system will log the WhatsApp message payload to the console instead of sending it. The booking still works normally.
+> **Demo Mode**: If Twilio credentials are left blank, the system automatically logs formatted SMS payloads to the console during bookings.
 
 ---
 
@@ -82,7 +88,7 @@ Open [http://localhost:3000/admin](http://localhost:3000/admin) for the admin da
 - View all appointments with pagination
 - Search by patient name, mobile, or appointment ID
 - Filter by status, service, and date
-- Update appointment status (6 statuses)
+- Update appointment status (6 statuses) with automatic patient notification
 - Expand rows to see full patient details
 
 ---
@@ -106,10 +112,9 @@ Open [http://localhost:3000/admin](http://localhost:3000/admin) for the admin da
 |-------|-----------|
 | Framework | Next.js 16 (App Router) |
 | Database | SQLite + Prisma ORM v7 |
+| SMS Notifications | Twilio SDK |
 | Styling | Vanilla CSS (Dark glassmorphism theme) |
-| WhatsApp | Meta WhatsApp Cloud API v21.0 |
 | Validation | Zod v4 |
-| HTTP Client | Axios |
 | Admin Auth | Password + HttpOnly session cookie |
 
 ---
@@ -126,7 +131,7 @@ Open [http://localhost:3000/admin](http://localhost:3000/admin) for the admin da
 │   └── api/                        # API routes
 ├── lib/
 │   ├── prisma.ts                   # DB client
-│   ├── whatsapp.ts                 # WhatsApp API helper
+│   ├── twilio.ts                   # Twilio SMS API helper
 │   ├── appointment-id.ts           # SSP-YYYY-XXXXX generator
 │   └── validations.ts              # Zod schemas
 ├── prisma/
@@ -134,12 +139,3 @@ Open [http://localhost:3000/admin](http://localhost:3000/admin) for the admin da
 │   └── dev.db                      # SQLite file (auto-created)
 └── .env.local                      # Secrets (never commit!)
 ```
-
----
-
-## 🔒 Security Notes
-
-- `.env.local` is in `.gitignore` — never commit it
-- All WhatsApp API calls are server-side only
-- Admin uses `HttpOnly` cookies — not accessible from JavaScript
-- Input validation on both client and server (Zod)

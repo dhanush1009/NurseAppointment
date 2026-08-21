@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function SuccessPage() {
   const params = useSearchParams();
@@ -41,6 +42,13 @@ export default function SuccessPage() {
   return (
     <>
       <div className="bg-mesh" aria-hidden="true" />
+      <div className="success-top-nav">
+        <Link href="/" className="nav-link" style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <img src="/logo.png" alt="SSP Nursing Care Logo" style={{ width: 28, height: 28, objectFit: "contain", borderRadius: 4, background: "#fff", padding: 1 }} />
+          ← Back to Home
+        </Link>
+        <ThemeToggle showLabel={false} />
+      </div>
       <main className="success-page">
         <div className="success-card">
           <div className="success-icon-wrap" aria-label="Success">
@@ -109,7 +117,7 @@ export default function SuccessPage() {
                 "Your appointment request has been recorded in the system",
                 `Notification automatically routed to SSP Care Desk (${formattedPhone})`,
                 "A healthcare professional will call you within 1–2 hours",
-                "You will receive confirmation via phone call or WhatsApp message",
+                "You will receive confirmation via phone call or SMS message",
               ].map((step, i) => (
                 <li
                   key={i}

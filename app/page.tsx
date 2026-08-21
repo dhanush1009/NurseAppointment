@@ -2,23 +2,47 @@
 
 import { useState, FormEvent, ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { SERVICES, GENDERS, HEALTHCARE_PROS, TIME_SLOTS } from "@/lib/validations";
+import ThemeToggle from "@/components/ThemeToggle";
+import ScrollToTop from "@/components/ScrollToTop";
 
-const SERVICES_WITH_ICONS: { name: string; icon: string }[] = [
-  { name: "Home Nursing Care", icon: "🏠" },
-  { name: "IV Drip Administration", icon: "💉" },
-  { name: "Wound Care & Dressing", icon: "🩹" },
-  { name: "Elderly Care", icon: "👴" },
-  { name: "Post-Operative Care", icon: "🏥" },
-  { name: "Physiotherapy", icon: "🦵" },
-  { name: "Palliative Care", icon: "❤️" },
-  { name: "New Born Baby Care", icon: "👶" },
-  { name: "Injection Administration", icon: "💊" },
-  { name: "Catheter Care", icon: "🩺" },
-  { name: "Nasogastric Tube Care", icon: "🔬" },
-  { name: "Patient Monitoring", icon: "📊" },
-  { name: "Medical Escort", icon: "🚑" },
-  { name: "Other", icon: "➕" },
+const SERVICES_WITH_ICONS: { name: string; icon: string; desc: string }[] = [
+  { name: "Home Nursing Care", icon: "🏠", desc: "Dedicated full-time or part-time home nurses" },
+  { name: "IV Drip Administration", icon: "💉", desc: "Intravenous fluids and medications safely administered" },
+  { name: "Wound Care & Dressing", icon: "🩹", desc: "Post-surgical and chronic wound sterile dressings" },
+  { name: "Elderly Care", icon: "👴", desc: "Compassionate assistance and daily vital monitoring" },
+  { name: "Post-Operative Care", icon: "🏥", desc: "Specialized rehabilitation after hospital discharge" },
+  { name: "Physiotherapy", icon: "🦵", desc: "Home physical therapy for mobility and recovery" },
+  { name: "Palliative Care", icon: "❤️", desc: "Comfort, pain management, and dignity for chronic patients" },
+  { name: "New Born Baby Care", icon: "👶", desc: "Expert mother and newborn care support" },
+  { name: "Injection Administration", icon: "💊", desc: "IM, IV, and subcutaneous injections at home" },
+  { name: "Catheter Care", icon: "🩺", desc: "Insertion, removal, and maintenance by trained staff" },
+  { name: "Nasogastric Tube Care", icon: "🔬", desc: "Tube feeding and NG tube management" },
+  { name: "Patient Monitoring", icon: "📊", desc: "Continuous monitoring of vital signs and glucose" },
+  { name: "Medical Escort", icon: "🚑", desc: "Nurse escort for hospital visits and transfers" },
+  { name: "Other", icon: "➕", desc: "Custom medical support per physician instructions" },
+];
+
+const HOW_IT_WORKS = [
+  {
+    step: "1",
+    icon: "📋",
+    title: "1. Book Appointment",
+    desc: "Fill in patient details, choose your preferred date, time slot, and healthcare service.",
+  },
+  {
+    step: "2",
+    icon: "📞",
+    title: "2. Fast Confirmation",
+    desc: "Our medical desk reviews your request and calls you within 15–30 mins to confirm.",
+  },
+  {
+    step: "3",
+    icon: "👩‍⚕️",
+    title: "3. Doorstep Care",
+    desc: "A verified, certified healthcare professional arrives with all required medical supplies.",
+  },
 ];
 
 const FEATURES = [
@@ -26,25 +50,52 @@ const FEATURES = [
     icon: "⚡",
     color: "rgba(251,146,60,0.15)",
     title: "24/7 Availability",
-    desc: "Our healthcare professionals are available round the clock for your needs.",
+    desc: "Our healthcare professionals and care coordinators are available round the clock for emergencies.",
   },
   {
     icon: "🏅",
     color: "rgba(14,165,233,0.15)",
     title: "Certified Professionals",
-    desc: "All our nurses and doctors are fully certified with years of experience.",
+    desc: "All our nurses and medical practitioners are fully licensed, verified, and clinically experienced.",
   },
   {
     icon: "🔒",
     color: "rgba(34,197,94,0.15)",
     title: "Safe & Hygienic",
-    desc: "We follow strict hygiene protocols for every patient visit.",
+    desc: "We follow strict hospital-grade sterilization and hygiene protocols for every home visit.",
   },
   {
     icon: "💬",
     color: "rgba(168,85,247,0.15)",
-    title: "WhatsApp Updates",
-    desc: "Receive instant appointment confirmations and status updates via WhatsApp.",
+    title: "SMS & Phone Updates",
+    desc: "Receive instant appointment confirmations, tracking, and visit updates directly on your phone.",
+  },
+];
+
+const TESTIMONIALS = [
+  {
+    quote:
+      "The home nurse provided by SSP for my elderly mother was exceptional. Courteous, knowledgeable, and very punctual. It gave our whole family immense peace of mind.",
+    name: "Rajesh Kumar",
+    area: "Velachery, Chennai",
+    service: "Elderly Care & Monitoring",
+    initial: "R",
+  },
+  {
+    quote:
+      "I needed regular IV drip administration after surgery. The nurse arrived exactly on schedule and handled the procedure with great precision and cleanliness. Highly recommended!",
+    name: "Dr. Priya Sundaram",
+    area: "Adyar, Chennai",
+    service: "IV Drip Administration",
+    initial: "P",
+  },
+  {
+    quote:
+      "Booking online was seamless. Within 20 minutes I received an SMS confirmation and the physiotherapist was at our home the very next morning. Excellent service!",
+    name: "Anand Natarajan",
+    area: "T. Nagar, Chennai",
+    service: "Home Physiotherapy",
+    initial: "A",
   },
 ];
 
@@ -108,6 +159,15 @@ export default function HomePage() {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: "" }));
   }
 
+  function selectServiceAndScroll(serviceName: string) {
+    setForm((prev) => ({ ...prev, service: serviceName }));
+    if (errors.service) setErrors((prev) => ({ ...prev, service: "" }));
+    const formEl = document.getElementById("book-appointment");
+    if (formEl) {
+      formEl.scrollIntoView({ behavior: "smooth" });
+    }
+  }
+
   function validate(): boolean {
     const newErrors: FieldErrors = {};
     if (!form.patientName.trim() || form.patientName.trim().length < 2)
@@ -137,7 +197,6 @@ export default function HomePage() {
     e.preventDefault();
     setApiError("");
     if (!validate()) {
-      // Scroll to first error
       const firstErrorEl = document.querySelector(".field-error");
       firstErrorEl?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -154,7 +213,6 @@ export default function HomePage() {
         router.push(`/booking/success?ref=${data.appointmentRef}`);
       } else {
         if (data.errors) {
-          // Map server errors to form
           const serverErrors: FieldErrors = {};
           Object.entries(data.errors).forEach(([key, msgs]) => {
             serverErrors[key as keyof FormData] = (msgs as string[])[0];
@@ -174,18 +232,34 @@ export default function HomePage() {
   return (
     <>
       {/* Navbar */}
-      <nav className="navbar">
+      <nav className="navbar" id="top">
         <div className="container navbar-inner">
-          <div className="navbar-brand">
-            <div className="navbar-logo">🏥</div>
+          <Link href="/" className="navbar-brand">
+            <img
+              src="/logo.png"
+              alt="SSP Nursing Care Services Logo"
+              className="navbar-logo-img"
+              width={44}
+              height={44}
+            />
             <div>
               <div className="navbar-title">SSP Nursing Care Services</div>
               <div className="navbar-subtitle">Professional Home Healthcare</div>
             </div>
+          </Link>
+          <div className="navbar-nav">
+            <a href="#services" className="nav-link">Services</a>
+            <a href="#how-it-works" className="nav-link">How It Works</a>
+            <a href="#why-us" className="nav-link">Why Choose Us</a>
+            <a href="#reviews" className="nav-link">Reviews</a>
+            <a href="#contact" className="nav-link">Emergency Helpline</a>
           </div>
-          <a href="#book-appointment" className="navbar-cta">
-            📅 Book Now
-          </a>
+          <div className="navbar-actions">
+            <ThemeToggle showLabel={false} />
+            <a href="#book-appointment" className="navbar-cta">
+              📅 Book Now
+            </a>
+          </div>
         </div>
       </nav>
 
@@ -201,9 +275,8 @@ export default function HomePage() {
             Healthcare Services
           </h1>
           <p className="hero-subtitle">
-            Expert nursing care delivered to your doorstep. Book an appointment in
-            minutes and our certified healthcare professionals will be with you
-            shortly.
+            Expert nursing care delivered directly to your doorstep. Book an appointment in
+            minutes and our certified healthcare professionals will be with you shortly.
           </p>
           <div className="hero-stats">
             <div className="hero-stat">
@@ -223,28 +296,71 @@ export default function HomePage() {
               <div className="hero-stat-label">Years Experience</div>
             </div>
           </div>
-          <a href="#book-appointment" className="btn-primary" id="hero-book-btn">
-            📅 Book an Appointment &nbsp;→
-          </a>
+          <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap" }}>
+            <a href="#book-appointment" className="btn-primary" id="hero-book-btn">
+              📅 Book an Appointment &nbsp;→
+            </a>
+            <a
+              href="https://wa.me/916384248520?text=Hello%20SSP%20Nursing%20Care,%20I%20would%20like%20to%20inquire%20about%20home%20nursing%20services."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-whatsapp"
+            >
+              💬 WhatsApp Us
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="how-it-works" id="how-it-works">
+        <div className="container">
+          <div className="section-header">
+            <h2 className="section-title">
+              How It <span className="gradient-text">Works</span>
+            </h2>
+            <p className="section-subtitle">
+              Professional home healthcare in three effortless steps
+            </p>
+          </div>
+          <div className="how-it-works-grid">
+            {HOW_IT_WORKS.map((h) => (
+              <div key={h.step} className="step-card">
+                <div className="step-number-badge">{h.step}</div>
+                <div className="step-icon">{h.icon}</div>
+                <h3 className="step-title">{h.title}</h3>
+                <p className="step-desc">{h.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* Services */}
-      <section className="services">
+      <section className="services" id="services">
         <div className="container">
           <div className="section-header">
             <h2 className="section-title">
               Our <span className="gradient-text">Services</span>
             </h2>
             <p className="section-subtitle">
-              Comprehensive home healthcare solutions tailored to your needs
+              Comprehensive clinical & home healthcare solutions — Click any service to book
             </p>
           </div>
           <div className="services-grid">
             {SERVICES_WITH_ICONS.map((s) => (
-              <div key={s.name} className="service-card">
+              <div
+                key={s.name}
+                className="service-card"
+                onClick={() => selectServiceAndScroll(s.name)}
+                style={{ cursor: "pointer" }}
+                title={`Click to book ${s.name}`}
+              >
                 <span className="service-icon">{s.icon}</span>
                 <div className="service-name">{s.name}</div>
+                <div style={{ fontSize: "0.775rem", color: "var(--text-muted)", marginTop: "0.3rem" }}>
+                  {s.desc}
+                </div>
               </div>
             ))}
           </div>
@@ -252,14 +368,14 @@ export default function HomePage() {
       </section>
 
       {/* Features */}
-      <section className="features">
+      <section className="features" id="why-us">
         <div className="container">
           <div className="section-header">
             <h2 className="section-title">
               Why Choose <span className="gradient-text">SSP?</span>
             </h2>
             <p className="section-subtitle">
-              We combine compassion with clinical excellence
+              We combine deep compassion with rigorous clinical excellence
             </p>
           </div>
           <div className="features-grid">
@@ -275,6 +391,66 @@ export default function HomePage() {
                 <div className="feature-desc">{f.desc}</div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials */}
+      <section className="testimonials" id="reviews">
+        <div className="container">
+          <div className="section-header">
+            <h2 className="section-title">
+              Patient <span className="gradient-text">Reviews</span>
+            </h2>
+            <p className="section-subtitle">
+              See what families say about our home care services
+            </p>
+          </div>
+          <div className="testimonials-grid">
+            {TESTIMONIALS.map((t, idx) => (
+              <div key={idx} className="testimonial-card">
+                <div>
+                  <div className="testimonial-stars">★★★★★</div>
+                  <p className="testimonial-quote">"{t.quote}"</p>
+                </div>
+                <div className="reviewer-info">
+                  <div className="reviewer-avatar">{t.initial}</div>
+                  <div>
+                    <div className="reviewer-name">{t.name}</div>
+                    <div className="reviewer-service">{t.service} · {t.area}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Emergency & Support Banner */}
+      <section className="emergency-section" id="contact">
+        <div className="container">
+          <div className="emergency-banner">
+            <div>
+              <h2 className="emergency-title">
+                <span>🚨</span> Need Urgent Healthcare at Home?
+              </h2>
+              <p className="emergency-subtitle">
+                Our 24/7 Care Coordination desk is available round the clock. Call us directly or message us on WhatsApp for emergency home nurse dispatch.
+              </p>
+            </div>
+            <div className="emergency-actions">
+              <a href="tel:+916384248520" className="btn-phone">
+                📞 Call +91 63842 48520
+              </a>
+              <a
+                href="https://wa.me/916384248520?text=URGENT:%20I%20need%20immediate%20home%20nursing%20care%20service."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-whatsapp"
+              >
+                💬 WhatsApp Helpline
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -481,7 +657,6 @@ export default function HomePage() {
                     value={form.preferredDate}
                     onChange={handleChange}
                     min={getTodayDate()}
-                    style={{ colorScheme: "dark" }}
                   />
                   {errors.preferredDate && (
                     <span className="field-error">⚠ {errors.preferredDate}</span>
@@ -604,8 +779,7 @@ export default function HomePage() {
                   color: "var(--text-muted)",
                 }}
               >
-                🔒 Your information is secure and will only be used for
-                appointment purposes.
+                🔒 Your medical information is strictly confidential and used solely for healthcare coordination.
               </p>
             </div>
           </form>
@@ -615,14 +789,71 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="footer">
         <div className="container">
-          <p className="footer-text">
-            © {new Date().getFullYear()}{" "}
-            <span>SSP Nursing Care Services</span>. All rights reserved.
-            <br />
-            Professional Home Healthcare · Available 24/7
-          </p>
+          <div className="footer-grid">
+            <div className="footer-brand">
+              <div className="footer-brand-title">
+                <img
+                  src="/logo.png"
+                  alt="SSP Nursing Care Services Logo"
+                  className="footer-logo-img"
+                  width={38}
+                  height={38}
+                />
+                SSP Nursing Care Services
+              </div>
+              <p className="footer-desc">
+                Providing certified, compassionate, and reliable home nursing & clinical healthcare services directly to your doorstep across the region.
+              </p>
+              <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginTop: "0.5rem" }}>
+                📞 Helpline: <a href="tel:+916384248520" style={{ color: "var(--teal-400)", fontWeight: 600 }}>+91 63842 48520</a>
+              </div>
+            </div>
+
+            <div>
+              <div className="footer-col-title">Quick Links</div>
+              <ul className="footer-links">
+                <li><a href="#services">Our Services</a></li>
+                <li><a href="#how-it-works">How It Works</a></li>
+                <li><a href="#why-us">Why Choose Us</a></li>
+                <li><a href="#reviews">Patient Reviews</a></li>
+                <li><a href="#book-appointment">Book Appointment</a></li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="footer-col-title">Care Coverage</div>
+              <ul className="footer-links">
+                <li><span style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>🕒 Available 24 Hours / 7 Days</span></li>
+                <li><span style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>🚑 Rapid Home Visit Dispatch</span></li>
+                <li><span style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>🩺 Verified & Background Checked</span></li>
+                <li><span style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>💬 Instant SMS & Call Updates</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="footer-bottom">
+            <p className="footer-text">
+              © {new Date().getFullYear()} <span>SSP Nursing Care Services</span>. All rights reserved. · Professional Home Healthcare
+            </p>
+          </div>
         </div>
       </footer>
+
+      {/* Floating Quick WhatsApp Chat */}
+      <a
+        href="https://wa.me/916384248520?text=Hello%20SSP%20Nursing%20Care,%20I%20need%20home%20healthcare%20service."
+        target="_blank"
+        rel="noopener noreferrer"
+        className="floating-whatsapp-btn"
+        aria-label="Chat with SSP Nursing on WhatsApp"
+        id="floating-whatsapp-btn"
+      >
+        <span style={{ fontSize: "1.2rem" }}>💬</span>
+        <span className="label-text">WhatsApp Helpline</span>
+      </a>
+
+      {/* Floating Scroll To Top */}
+      <ScrollToTop />
     </>
   );
 }
